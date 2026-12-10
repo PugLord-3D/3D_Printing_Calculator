@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#2563eb">
+    <title>Калькулятор 3D-печати</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{
+            --pri:#2563eb;--pri-d:#1d4ed8;--pri-l:#dbeafe;
+            --ok:#16a34a;--ok-l:#dcfce7;
+            --err:#dc2626;--err-l:#fee2e2;
+            --warn:#f59e0b;--warn-l:#fef3c7;
+            --g50:#f9fafb;--g100:#f3f4f6;--g200:#e5e7eb;--g300:#d1d5db;
+            --g400:#9ca3af;--g500:#6b7280;--g600:#4b5563;--g700:#374151;--g800:#1f2937;--g900:#111827;
+            --r:8px;--sh:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
+            --shm:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -1px rgba(0,0,0,.06);
+        }
+        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--g50);color:var(--g800);line-height:1.5;min-height:100vh;-webkit-tap-highlight-color:transparent}
+        header{background:#fff;border-bottom:1px solid var(--g200);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--sh)}
+        .logo{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+        .logo-icon{width:32px;height:32px;background:var(--pri);border-radius:var(--r);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;flex-shrink:0}
+        .logo-text{font-size:15px;font-weight:700;color:var(--g900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .logo-text[contenteditable="true"]{outline:2px dashed var(--pri);padding:2px 4px;border-radius:4px}
+        .hdr-actions{display:flex;gap:6px;flex-shrink:0;margin-left:8px}
+        .btn{padding:8px 14px;border:none;border-radius:var(--r);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;-webkit-user-select:none;user-select:none}
+        .btn:active{transform:scale(.97)}
+        .btn-pri{background:var(--pri);color:#fff}.btn-pri:hover{background:var(--pri-d)}
+        .btn-sec{background:var(--g100);color:var(--g700);border:1px solid var(--g300)}.btn-sec:hover{background:var(--g200)}
+        .btn-ok{background:var(--ok);color:#fff}.btn-ok:hover{background:#15803d}
+        .btn-err{background:var(--err);color:#fff}.btn-err:hover{background:#b91c1c}
+        .btn-sm{padding:5px 10px;font-size:12px}
+        .container{max-width:1400px;margin:0 auto;padding:16px}
+        .main-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+        .card{background:#fff;border-radius:12px;border:1px solid var(--g200);box-shadow:var(--sh);overflow:hidden}
+        .card-hdr{padding:12px 16px;border-bottom:1px solid var(--g200);background:var(--g50);display:flex;align-items:center;justify-content:space-between}
+        .card-hdr h2{font-size:15px;font-weight:600;color:var(--g800)}
+        .card-body{padding:16px}
+        .fg{margin-bottom:14px}.fg:last-child{margin-bottom:0}
+        .fl{display:block;font-size:12px;font-weight:500;color:var(--g600);margin-bottom:4px}
+        .fl-row{display:flex;align-items:center;gap:2px}
+        .fi,.fs{width:100%;padding:9px 11px;border:1px solid var(--g300);border-radius:var(--r);font-size:14px;color:var(--g800);background:#fff;transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}
+        .fi:focus,.fs:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+        .fi::placeholder{color:var(--g400)}
+        .fi.err{border-color:var(--err);box-shadow:0 0 0 3px rgba(220,38,38,.1)}
+        .err-msg{color:var(--err);font-size:11px;margin-top:3px}
+        .fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+        /* Tooltip */
+        .tip-wrap{position:relative;display:inline-flex;align-items:center;vertical-align:middle}
+        .tip-icon{width:16px;height:16px;border-radius:50%;background:var(--g300);color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-left:4px;transition:background .15s;flex-shrink:0;line-height:1}
+        .tip-icon:hover{background:var(--pri)}
+        .tip-popup{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--g800);color:#fff;padding:12px 14px;border-radius:8px;font-size:12px;line-height:1.6;width:280px;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.25);white-space:normal;font-weight:400;text-align:left}
+        .tip-popup::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--g800)}
+        .tip-popup.show{display:block}
+        .tip-popup b{color:#93c5fd}
+        .tip-popup .tip-formula{background:rgba(255,255,255,.1);padding:6px 8px;border-radius:4px;margin-top:6px;font-family:monospace;font-size:11px;line-height:1.5}
+
+        @media(max-width:768px){
+            .tip-popup{width:240px;left:auto;right:-10px;transform:none}
+            .tip-popup::after{left:auto;right:14px;transform:none}
+        }
+
+        .result-section{padding:16px}
+        .ri{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--g100)}
+        .ri:last-child{border-bottom:none}
+        .ri-l{font-size:13px;color:var(--g600)}
+        .ri-v{font-size:13px;font-weight:500;color:var(--g800);text-align:right}
+        .ri-total{background:var(--pri-l);border-radius:var(--r);padding:12px;margin-top:12px}
+        .ri-total .ri-l{font-weight:600;color:var(--g800)}
+        .ri-total .ri-v{font-size:17px;font-weight:700;color:var(--pri)}
+        .ri-sale{background:var(--ok-l);border-radius:var(--r);padding:12px;margin-top:10px}
+        .ri-sale .ri-l{font-weight:600;color:var(--g800)}
+        .ri-sale .ri-v{font-size:19px;font-weight:700;color:var(--ok)}
+        .ri-sub{background:var(--g50);border-radius:var(--r);padding:10px;margin-top:8px}
+        .ri-sub .ri{padding:5px 0;border-bottom:1px solid var(--g200)}
+        .ri-sub .ri:last-child{border-bottom:none}
+        .placeholder{text-align:center;padding:40px 16px;color:var(--g400)}
+        .placeholder-icon{font-size:40px;margin-bottom:8px}
+        .db-section{margin-top:16px}
+        .db-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+        .db-tbl{width:100%;border-collapse:collapse}
+        .db-tbl th{text-align:left;padding:7px 10px;font-size:11px;font-weight:600;color:var(--g500);text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--g200)}
+        .db-tbl td{padding:8px 10px;font-size:13px;border-bottom:1px solid var(--g100)}
+        .db-tbl tr:last-child td{border-bottom:none}
+        .db-tbl .acts{display:flex;gap:3px;justify-content:flex-end}
+        .db-tbl .sub{font-size:11px;color:var(--g400)}
+        .tabs{display:flex;border-bottom:2px solid var(--g200);margin-bottom:14px;overflow-x:auto}
+        .tab{padding:8px 14px;font-size:13px;font-weight:500;color:var(--g500);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;white-space:nowrap}
+        .tab:hover{color:var(--g700)}
+        .tab.active{color:var(--pri);border-bottom-color:var(--pri)}
+        .tab-ct{display:none}.tab-ct.active{display:block}
+        .modal-ov{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;visibility:hidden;transition:all .2s;padding:16px}
+        .modal-ov.active{opacity:1;visibility:visible}
+        .modal{background:#fff;border-radius:12px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);transform:scale(.95);transition:transform .2s}
+        .modal-ov.active .modal{transform:scale(1)}
+        .modal-hdr{padding:14px 18px;border-bottom:1px solid var(--g200);display:flex;align-items:center;justify-content:space-between}
+        .modal-hdr h3{font-size:15px;font-weight:600}
+        .modal-body{padding:18px}
+        .modal-ft{padding:14px 18px;border-top:1px solid var(--g200);display:flex;gap:8px;justify-content:flex-end}
+        .close-btn{background:none;border:none;font-size:22px;cursor:pointer;color:var(--g400);padding:2px;line-height:1}
+        .close-btn:hover{color:var(--g600)}
+        .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--g800);color:#fff;padding:10px 18px;border-radius:var(--r);font-size:13px;box-shadow:var(--shm);opacity:0;transition:all .3s;z-index:2000;text-align:center;max-width:90vw}
+        .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+        .risk-badge{display:inline-block;background:var(--warn-l);color:#92400e;font-size:10px;font-weight:600;padding:1px 5px;border-radius:3px;margin-left:6px}
+        .empty-st{text-align:center;padding:20px;color:var(--g400);font-size:13px}
+
+        /* Color rows */
+        .color-row{display:grid;grid-template-columns:28px 1fr 80px;gap:6px;align-items:start;padding:8px;background:var(--g50);border-radius:var(--r);margin-bottom:8px;border:1px solid var(--g200)}
+        .color-num{width:28px;height:28px;background:var(--pri);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin-top:4px}
+        .color-fields{display:flex;flex-direction:column;gap:6px}
+        .color-fields select,.color-fields input{padding:7px 9px;font-size:13px;border:1px solid var(--g300);border-radius:6px;width:100%}
+        .color-weight{display:flex;flex-direction:column;gap:2px}
+        .color-weight label{font-size:10px;color:var(--g500)}
+        .color-weight input{text-align:center}
+        .custom-price-row{display:flex;align-items:center;gap:6px;margin-top:4px;grid-column:1/-1}
+        .custom-price-row label{font-size:11px;color:var(--g600);display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+        .custom-price-row input{width:90px;padding:5px 8px;font-size:12px;border:1px solid var(--g300);border-radius:5px}
+        .custom-price-row input:disabled{background:var(--g100);color:var(--g400)}
+        .add-color-btn{width:100%;padding:8px;border:2px dashed var(--g300);border-radius:var(--r);background:none;color:var(--g500);font-size:13px;cursor:pointer;transition:all .15s}
+        .add-color-btn:hover{border-color:var(--pri);color:var(--pri)}
+        .del-color-btn{position:absolute;top:4px;right:4px;width:22px;height:22px;border:none;background:var(--err-l);color:var(--err);border-radius:50%;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center}
+        .color-row-wrap{position:relative}
+
+        /* Markup section */
+        .markup-section{border:1px solid var(--g200);border-radius:var(--r);overflow:hidden;margin-top:4px}
+        .markup-presets{padding:4px 0}
+        .markup-item{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--g100);flex-wrap:wrap}
+        .markup-item:last-child{border-bottom:none}
+        .markup-item label{font-size:12px;color:var(--g700);cursor:pointer;display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+        .markup-item input[type="checkbox"]{width:16px;height:16px;accent-color:var(--pri);flex-shrink:0;cursor:pointer}
+        .markup-slider-wrap{width:100%;display:none;padding:4px 0 2px 28px}
+        .markup-slider-wrap.visible{display:flex;align-items:center;gap:8px}
+        .markup-slider{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:var(--g200);outline:none}
+        .markup-slider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--pri);cursor:pointer;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+        .markup-slider::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--pri);cursor:pointer;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+        .markup-val{font-size:12px;font-weight:600;color:var(--pri);min-width:36px;text-align:center}
+        .markup-custom-input{width:70px;padding:5px 8px;font-size:13px;border:1px solid var(--g300);border-radius:5px;text-align:center}
+        .markup-custom-input:disabled{background:var(--g100);color:var(--g400)}
+        .markup-total-bar{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 12px;background:var(--warn-l);border-top:1px solid #fde68a;flex-wrap:wrap;gap:4px}
+        .markup-total-label{font-size:13px;font-weight:600;color:var(--g800)}
+        .markup-total-value{font-size:16px;font-weight:700;color:#92400e}
+        .markup-breakdown{font-size:11px;color:var(--g600);width:100%;margin-top:2px;line-height:1.5}
+        .markup-warning{font-size:11px;color:var(--err);width:100%;margin-top:4px;font-weight:500;background:var(--err-l);padding:6px 8px;border-radius:4px}
+
+        /* Time inputs */
+        .time-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .time-row .fg{margin-bottom:0}
+
+        .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+        .info-field{background:var(--g50);border:1px solid var(--g200);border-radius:var(--r);padding:8px 10px;font-size:13px;color:var(--g600);display:flex;justify-content:space-between;align-items:center}
+        .info-field .val{font-weight:600;color:var(--g800)}
+
+        @media(max-width:768px){
+            .container{padding:10px}
+            .main-grid,.db-grid{grid-template-columns:1fr}
+            .fr,.settings-grid{grid-template-columns:1fr}
+            header{padding:10px 12px}
+            .logo-text{font-size:14px}
+            .hdr-actions .btn span{display:none}
+            .color-row{grid-template-columns:24px 1fr 70px}
+            .color-num{width:24px;height:24px;font-size:11px}
+            .markup-item{padding:8px 10px}
+            .markup-slider-wrap{padding-left:24px}
+        }
+        ::-webkit-scrollbar{width:5px}
+        ::-webkit-scrollbar-track{background:var(--g100)}
+        ::-webkit-scrollbar-thumb{background:var(--g300);border-radius:3px}
+    </style>
+</head>
+<body>
+<header>
+    <div class="logo">
+        <div class="logo-icon">3D</div>
+        <div class="logo-text" id="appTitle" contenteditable="true" title="Нажмите чтобы редактировать">Калькулятор 3D-печати</div>
+    </div>
+    <div class="hdr-actions">
+        <button class="btn btn-sec" onclick="toggleDb()">⚙️<span>База</span></button>
+    </div>
+</header>
+
+<div class="container">
+    <div class="main-grid">
+        <!-- LEFT: Input -->
+        <div>
+            <div class="card">
+                <div class="card-hdr"><h2>📐 Параметры печати</h2></div>
+                <div class="card-body">
+                    <div class="fg">
+                        <label class="fl">Цвета и материалы</label>
+                        <div id="colorsContainer"></div>
+                        <button class="add-color-btn" onclick="addColor()">+ Добавить цвет</button>
+                    </div>
+
+                    <div class="fg">
+                        <label class="fl">Время печати</label>
+                        <div class="time-row">
+                            <div class="fg">
+                                <input type="number" class="fi" id="hours" placeholder="Часы" min="0" step="1">
+                            </div>
+                            <div class="fg">
+                                <input type="number" class="fi" id="minutes" placeholder="Минуты" min="0" max="59" step="1">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fg">
+                        <label class="fl">Принтер</label>
+                        <select class="fs" id="printer"></select>
+                    </div>
+
+                    <div class="fg">
+                        <label class="fl">Трудозатраты на постобработку (минуты)</label>
+                        <input type="number" class="fi" id="laborMin" placeholder="Например: 15" min="0" step="1">
+                    </div>
+
+                    <div class="fg">
+                        <label class="fl">Коэффициент наценки</label>
+                        <div class="markup-section">
+                            <div class="markup-presets" id="markupPresets"></div>
+                            <div class="markup-total-bar">
+                                <span class="markup-total-label">Итого коэффициент:</span>
+                                <span class="markup-total-value" id="markupTotalDisplay">×1.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-pri" style="width:100%;justify-content:center;padding:12px;font-size:15px;margin-top:6px" onclick="calculate()">🧮 Рассчитать</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Results -->
+        <div>
+            <div class="card">
+                <div class="card-hdr"><h2>💰 Результат расчёта</h2></div>
+                <div id="resultArea">
+                    <div class="placeholder">
+                        <div class="placeholder-icon">🖨️</div>
+                        <p>Заполните параметры и нажмите «Рассчитать»</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Database -->
+    <div class="db-section" id="dbSection" style="display:none">
+        <div class="card">
+            <div class="card-hdr">
+                <h2>🗄️ База данных</h2>
+                <button class="btn btn-sec btn-sm" onclick="resetDefaults()">Сброс</button>
+            </div>
+            <div class="card-body">
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('materials',this)">Материалы</div>
+                    <div class="tab" onclick="switchTab('printers',this)">Принтеры</div>
+                    <div class="tab" onclick="switchTab('settings',this)">Тарифы</div>
+                </div>
+                <div class="tab-ct active" id="tab-materials">
+                    <table class="db-tbl"><thead><tr><th>Название</th><th>Цена/кг</th><th style="text-align:right">⚙</th></tr></thead><tbody id="matTbl"></tbody></table>
+                    <button class="btn btn-ok btn-sm" style="margin-top:10px" onclick="addMaterial()">+ Материал</button>
+                </div>
+                <div class="tab-ct" id="tab-printers">
+                    <table class="db-tbl"><thead><tr><th>Название</th><th>Цена</th><th>Ресурс</th><th>Аморт.</th><th style="text-align:right">⚙</th></tr></thead><tbody id="prTbl"></tbody></table>
+                    <button class="btn btn-ok btn-sm" style="margin-top:10px" onclick="addPrinter()">+ Принтер</button>
+                </div>
+                <div class="tab-ct" id="tab-settings">
+                    <div class="settings-grid">
+                        <div class="fg"><label class="fl">Тариф (руб/кВт·ч)</label><input type="number" class="fi" id="elRate" min="0" step="0.01" onchange="saveSettings()"></div>
+                        <div class="fg"><label class="fl">Ставка труда (руб/ч)</label><input type="number" class="fi" id="labRate" min="0" step="1" onchange="saveSettings()"></div>
+                        <div class="fg"><label class="fl">Риск (%)</label><input type="number" class="fi" id="riskPct" min="0" step="0.1" onchange="saveSettings()"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-ov" id="editModal">
+    <div class="modal">
+        <div class="modal-hdr"><h3 id="mTitle">Редактирование</h3><button class="close-btn" onclick="closeModal()">&times;</button></div>
+        <div class="modal-body" id="mBody"></div>
+        <div class="modal-ft"><button class="btn btn-sec" onclick="closeModal()">Отмена</button><button class="btn btn-pri" onclick="saveModal()">Сохранить</button></div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== DEFAULTS ==========
+const DEFAULTS={
+    materials:[
+        {id:1,name:'PLA',pricePerKg:950},
+        {id:2,name:'PETG',pricePerKg:650},
+        {id:3,name:'ABS',pricePerKg:800}
+    ],
+    printers:[
+        {id:1,name:'Кобра',printerPrice:31250,lifetimeHours:5000,power:.152,maintenance:3.0},
+        {id:2,name:'Медведь',printerPrice:50000,lifetimeHours:5000,power:.250,maintenance:4.0}
+    ],
+    settings:{electricityRate:6,laborRate:400,riskPercent:5},
+    title:'Калькулятор 3D-печати',
+    markupPresets:[
+        {id:'small',name:'Мелкая деталь (до 50г)',min:3,max:5,value:4,enabled:false},
+        {id:'complex',name:'Сложная геометрия (много поддержек)',min:1.5,max:2,value:1.75,enabled:false},
+        {id:'urgent',name:'Срочный заказ (до 24 часов)',min:1.5,max:2,value:1.75,enabled:false},
+        {id:'unique',name:'Уникальная модель (не из Thingiverse)',min:1.3,max:1.5,value:1.4,enabled:false},
+        {id:'postproc',name:'Постобработка (покраска, сборка)',min:1.5,max:3,value:2,enabled:false},
+        {id:'smallbatch',name:'Малый тираж (1-3 штуки)',min:1.3,max:1.5,value:1.4,enabled:false},
+        {id:'largebatch',name:'Крупный тираж (50+ штук)',min:0.8,max:1.0,value:0.9,enabled:false},
+        {id:'custom',name:'Своя настройка',min:0.1,max:99,value:1.0,enabled:false}
+    ]
+};
+
+const MAX_MARKUP_COEFF = 3.0;
+
+// ========== STATE ==========
+let D=loadData();
+let nMatId=Math.max(0,...D.materials.map(m=>m.id))+1;
+let nPrId=Math.max(0,...D.printers.map(p=>p.id))+1;
+let editType='',editId=null;
+let colors=[{materialId:D.materials[0]?.id||1,weight:0,customPriceEnabled:false,customPrice:0}];
+
+function loadData(){
+    let d;
+    try{const s=localStorage.getItem('3dCalcV3');if(s)d=JSON.parse(s)}catch(e){}
+    if(!d) return JSON.parse(JSON.stringify(DEFAULTS));
+
+    // Migration: old depreciation → printerPrice + lifetimeHours
+    if(d.printers){
+        d.printers.forEach(p=>{
+            if(p.depreciation!==undefined && !p.printerPrice){
+                p.printerPrice = Math.round(p.depreciation * 5000);
+                p.lifetimeHours = 5000;
+                delete p.depreciation;
+            }
+        });
+    }
+    if(!d.markupPresets){
+        d.markupPresets = JSON.parse(JSON.stringify(DEFAULTS.markupPresets));
+    }
+    return d;
+}
+function saveData(){try{localStorage.setItem('3dCalcV3',JSON.stringify(D))}catch(e){console.warn('localStorage unavailable',e)}}
+
+function getDepreciation(p){
+    if(p.lifetimeHours && p.lifetimeHours > 0 && p.printerPrice) return p.printerPrice / p.lifetimeHours;
+    return 0;
+}
+
+// ========== INIT ==========
+function init(){
+    renderPrinterSelect();
+    renderMatTbl();
+    renderPrTbl();
+    loadSettings();
+    loadTitle();
+    renderColors();
+    renderMarkupPresets();
+    updateMarkupTotal();
+}
+
+function loadTitle(){document.getElementById('appTitle').textContent=D.title||DEFAULTS.title}
+function loadSettings(){
+    document.getElementById('elRate').value=D.settings.electricityRate;
+    document.getElementById('labRate').value=D.settings.laborRate;
+    document.getElementById('riskPct').value=D.settings.riskPercent;
+}
+
+// ========== TOOLTIPS ==========
+document.addEventListener('click',function(e){
+    if(!e.target.closest('.tip-wrap')){
+        document.querySelectorAll('.tip-popup.show').forEach(p=>p.classList.remove('show'));
+    }
+});
+function toggleTip(e){
+    e.stopPropagation();
+    const popup = e.target.closest('.tip-wrap').querySelector('.tip-popup');
+    document.querySelectorAll('.tip-popup.show').forEach(p=>{if(p!==popup)p.classList.remove('show')});
+    popup.classList.toggle('show');
+}
+
+// ========== COLORS ==========
+function renderColors(){
+    const c=document.getElementById('colorsContainer');
+    c.innerHTML='';
+    colors.forEach((col,i)=>{
+        const matOpts=D.materials.map(m=>`<option value="${m.id}"${m.id===col.materialId?' selected':''}>${m.name}</option>`).join('');
+        const mat=D.materials.find(m=>m.id===col.materialId);
+        const wrap=document.createElement('div');
+        wrap.className='color-row-wrap';
+        wrap.innerHTML=`
+            <div class="color-row">
+                <div class="color-num">${i+1}</div>
+                <div class="color-fields">
+                    <select onchange="onColorMatChange(${i},this.value)">${matOpts}</select>
+                    <div class="custom-price-row">
+                        <label><input type="checkbox" ${col.customPriceEnabled?'checked':''} onchange="onCustomPriceToggle(${i},this.checked)"> Своя цена/кг:</label>
+                        <input type="number" class="fi" value="${col.customPrice||''}" placeholder="0" min="0" step="1" ${col.customPriceEnabled?'':'disabled'} onchange="onCustomPriceVal(${i},this.value)">
+                    </div>
+                </div>
+                <div class="color-weight">
+                    <label>Вес (г)</label>
+                    <input type="number" class="fi" value="${col.weight||''}" placeholder="0" min="0" step="0.1" onchange="onColorWeight(${i},this.value)">
+                </div>
+            </div>
+            ${colors.length>1?`<button class="del-color-btn" onclick="removeColor(${i})" title="Удалить цвет">×</button>`:''}
+        `;
+        c.appendChild(wrap);
+    });
+}
+
+function addColor(){
+    colors.push({materialId:D.materials[0]?.id||1,weight:0,customPriceEnabled:false,customPrice:0});
+    renderColors();
+}
+function removeColor(i){
+    if(colors.length<=1)return;
+    colors.splice(i,1);
+    renderColors();
+}
+function onColorMatChange(i,val){colors[i].materialId=parseInt(val);renderColors()}
+function onColorWeight(i,val){colors[i].weight=parseFloat(val)||0}
+function onCustomPriceToggle(i,checked){colors[i].customPriceEnabled=checked;renderColors()}
+function onCustomPriceVal(i,val){colors[i].customPrice=parseFloat(val)||0}
+
+// ========== MARKUP PRESETS ==========
+function renderMarkupPresets(){
+    if(!D.markupPresets)D.markupPresets=JSON.parse(JSON.stringify(DEFAULTS.markupPresets));
+    const c=document.getElementById('markupPresets');
+    c.innerHTML=D.markupPresets.map((p,i)=>{
+        const isCustom=p.id==='custom';
+        return `
+        <div class="markup-item">
+            <label>
+                <input type="checkbox" ${p.enabled?'checked':''} onchange="togglePreset(${i},this.checked)">
+                ${p.name}
+            </label>
+            ${isCustom?`
+                <input type="number" class="markup-custom-input" value="${p.value}" min="0.1" step="0.1" ${p.enabled?'':'disabled'} onchange="setCustomMarkup(this.value)" placeholder="×1.0">
+            `:`
+                <div class="markup-slider-wrap${p.enabled?' visible':''}">
+                    <input type="range" class="markup-slider" min="${p.min}" max="${p.max}" step="0.05" value="${p.value}" oninput="setPresetVal(${i},this.value)">
+                    <span class="markup-val">×${p.value.toFixed(2)}</span>
+                </div>
+            `}
+        </div>`;
+    }).join('');
+}
+
+function togglePreset(i,checked){
+    D.markupPresets[i].enabled=checked;
+    saveData();
+    renderMarkupPresets();
+    updateMarkupTotal();
+}
+function setPresetVal(i,val){
+    D.markupPresets[i].value=parseFloat(val);
+    saveData();
+    renderMarkupPresets();
+    updateMarkupTotal();
+}
+function setCustomMarkup(val){
+    const cp=D.markupPresets.find(p=>p.id==='custom');
+    if(cp){cp.value=parseFloat(val)||1;saveData();updateMarkupTotal()}
+}
+
+function getMarkupData(){
+    let sumAddons = 0;
+    const parts = [];
+    D.markupPresets.forEach(p=>{
+        if(p.enabled){
+            const addon = p.value - 1;
+            sumAddons += addon;
+            const pct = Math.round(addon * 100);
+            const sign = pct >= 0 ? '+' : '';
+            const shortName = p.name.split('(')[0].trim();
+            parts.push({name:shortName, addon:addon, pct:pct, sign:sign});
+        }
+    });
+    let totalCoeff = 1 + sumAddons;
+    const capped = totalCoeff > MAX_MARKUP_COEFF;
+    if(capped) totalCoeff = MAX_MARKUP_COEFF;
+    return {sumAddons, parts, totalCoeff, capped};
+}
+
+function updateMarkupTotal(){
+    const {parts, totalCoeff, capped, sumAddons} = getMarkupData();
+    const totalPct = Math.round((totalCoeff - 1) * 100);
+    const display = document.getElementById('markupTotalDisplay');
+
+    let html = `<span style="font-size:16px;font-weight:700;color:#92400e">×${totalCoeff.toFixed(2)}</span>`;
+
+    if(parts.length){
+        const breakdown = parts.map(p=>`${p.name} ${p.sign}${p.pct}%`).join(', ');
+        const totalSign = totalPct >= 0 ? '+' : '';
+        html += `<div class="markup-breakdown">Надбавки: ${breakdown}. Итого: ${totalSign}${totalPct}% к цене.</div>`;
+    }
+
+    if(capped){
+        html += `<div class="markup-warning">⚠️ Превышен максимальный коэффициент (×${MAX_MARKUP_COEFF.toFixed(1)}). Рекомендуется снизить количество факторов или предложить скидку постоянному клиенту.</div>`;
+    } else if(sumAddons > 1.5){
+        html += `<div class="markup-breakdown" style="color:var(--warn)">💡 Высокая итоговая надбавка. Убедитесь, что цена остаётся конкурентной.</div>`;
+    }
+
+    display.innerHTML = html;
+}
+
+// ========== SELECTS ==========
+function renderPrinterSelect(){
+    document.getElementById('printer').innerHTML=D.printers.map(p=>{
+        const dep = getDepreciation(p);
+        return `<option value="${p.id}">${p.name} (${p.power} кВт, аморт. ${dep.toFixed(2)} ₽/ч)</option>`;
+    }).join('');
+}
+
+// ========== DB TABLES ==========
+function renderMatTbl(){
+    const t=document.getElementById('matTbl');
+    if(!D.materials.length){t.innerHTML='<tr><td colspan="3" class="empty-st">Нет материалов</td></tr>';return}
+    t.innerHTML=D.materials.map(m=>`<tr><td><b>${m.name}</b></td><td>${m.pricePerKg.toLocaleString('ru-RU')} ₽</td><td class="acts"><button class="btn btn-sec btn-sm" onclick="editMat(${m.id})">✏️</button><button class="btn btn-err btn-sm" onclick="delMat(${m.id})">🗑️</button></td></tr>`).join('');
+}
+function renderPrTbl(){
+    const t=document.getElementById('prTbl');
+    if(!D.printers.length){t.innerHTML='<tr><td colspan="5" class="empty-st">Нет принтеров</td></tr>';return}
+    t.innerHTML=D.printers.map(p=>{
+        const dep = getDepreciation(p);
+        return `<tr>
+            <td><b>${p.name}</b></td>
+            <td>${p.printerPrice.toLocaleString('ru-RU')} ₽</td>
+            <td>${p.lifetimeHours.toLocaleString('ru-RU')} ч</td>
+            <td><span class="sub">${dep.toFixed(2)} ₽/ч</span></td>
+            <td class="acts"><button class="btn btn-sec btn-sm" onclick="editPr(${p.id})">✏️</button><button class="btn btn-err btn-sm" onclick="delPr(${p.id})">🗑️</button></td>
+        </tr>`;
+    }).join('');
+}
+
+// ========== CALCULATE ==========
+function calculate(){
+    const hrs=parseFloat(document.getElementById('hours').value)||0;
+    const mins=parseFloat(document.getElementById('minutes').value)||0;
+    const printTime=hrs+mins/60;
+    const laborMin=parseFloat(document.getElementById('laborMin').value)||0;
+
+    document.querySelectorAll('.fi.err').forEach(e=>e.classList.remove('err'));
+    document.querySelectorAll('.err-msg').forEach(e=>e.remove());
+
+    let err=false;
+    if(printTime<=0){showErr('hours','Укажите время печати');err=true}
+
+    let totalWeight=0;
+    colors.forEach((c,i)=>{
+        if(!c.weight||c.weight<=0){
+            const rows=document.querySelectorAll('.color-row');
+            if(rows[i]){const wInput=rows[i].querySelector('.color-weight input');if(wInput)wInput.classList.add('err')}
+            err=true;
+        }
+        totalWeight+=c.weight;
+    });
+
+    if(err){
+        if(!document.querySelector('.err-msg'))showErr('hours','Заполните все поля корректно');
+        return;
+    }
+
+    const prId=parseInt(document.getElementById('printer').value);
+    const printer=D.printers.find(p=>p.id===prId);
+    if(!printer){toast('Выберите принтер');return}
+
+    let materialCost=0;
+    let colorDetails=[];
+    colors.forEach((c,i)=>{
+        const mat=D.materials.find(m=>m.id===c.materialId);
+        const pricePerKg=c.customPriceEnabled?c.customPrice:(mat?mat.pricePerKg:0);
+        const pricePerGram=pricePerKg/1000;
+        const cost=c.weight*pricePerGram;
+        materialCost+=cost;
+        colorDetails.push({num:i+1,matName:mat?mat.name:'?',weight:c.weight,pricePerKg:pricePerKg,cost:cost});
+    });
+
+    const depreciation = getDepreciation(printer);
+    const elCost=printTime*printer.power*D.settings.electricityRate;
+    const depCost=printTime*depreciation;
+    const maintCost=printTime*printer.maintenance;
+    const laborCost=(laborMin/60)*D.settings.laborRate;
+
+    const subtotal=materialCost+elCost+depCost+maintCost+laborCost;
+    const riskMul=1+(D.settings.riskPercent/100);
+    const totalCost=subtotal*riskMul;
+
+    const {totalCoeff:markupCoeff, parts:markupParts, capped, sumAddons} = getMarkupData();
+    const salePrice=totalCost*markupCoeff;
+
+    // Render results
+    const ra=document.getElementById('resultArea');
+    let colorHtml=colorDetails.map(c=>`
+        <div class="ri">
+            <span class="ri-l">&nbsp;&nbsp;🎨 Цвет ${c.num}: ${c.matName} — ${c.weight}г × ${c.pricePerKg}₽/кг</span>
+            <span class="ri-v">${c.cost.toFixed(2)} ₽</span>
+        </div>
+    `).join('');
+
+    // Markup breakdown for result
+    let markupBreakdownHtml = '';
+    if(markupParts.length){
+        const items = markupParts.map(p=>`${p.name} (${p.sign}${p.pct}%)`).join(' + ');
+        const totalPct = Math.round((markupCoeff-1)*100);
+        const totalSign = totalPct>=0?'+':'';
+        markupBreakdownHtml = `<div style="font-size:11px;color:var(--g500);margin-top:2px;line-height:1.4">Надбавки: ${items} = итого ${totalSign}${totalPct}%</div>`;
+    }
+    if(capped){
+        markupBreakdownHtml += `<div style="font-size:11px;color:var(--err);margin-top:2px">⚠️ Ограничено максимумом ×${MAX_MARKUP_COEFF.toFixed(1)}</div>`;
+    }
+
+    ra.innerHTML=`
+        <div class="result-section">
+            <div style="font-size:12px;font-weight:600;color:var(--g500);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">Материалы</div>
+            <div class="ri-sub">
+                ${colorHtml}
+                <div class="ri" style="font-weight:600;border-top:1px solid var(--g300);padding-top:6px;margin-top:4px">
+                    <span class="ri-l">Итого материал (${totalWeight.toFixed(1)}г)</span>
+                    <span class="ri-v">${materialCost.toFixed(2)} ₽</span>
+                </div>
+            </div>
+
+            <div style="font-size:12px;font-weight:600;color:var(--g500);text-transform:uppercase;letter-spacing:.4px;margin:12px 0 6px">Расходы на печать</div>
+            <div class="ri"><span class="ri-l">⚡ Электроэнергия (${printTime.toFixed(2)}ч × ${printer.power}кВт × ${D.settings.electricityRate}₽)</span><span class="ri-v">${elCost.toFixed(2)} ₽</span></div>
+            <div class="ri"><span class="ri-l">🔧 Амортизация (${printer.name}, ${depreciation.toFixed(2)}₽/ч)</span><span class="ri-v">${depCost.toFixed(2)} ₽</span></div>
+            <div class="ri"><span class="ri-l">🛠️ Обслуживание (${printer.maintenance}₽/ч)</span><span class="ri-v">${maintCost.toFixed(2)} ₽</span></div>
+            <div class="ri"><span class="ri-l">👷 Трудозатраты (${laborMin} мин)</span><span class="ri-v">${laborCost.toFixed(2)} ₽</span></div>
+
+            <div class="ri" style="background:var(--g50);border-radius:var(--r);padding:8px;margin-top:8px">
+                <span class="ri-l" style="font-weight:500">Сумма расходов</span>
+                <span class="ri-v">${subtotal.toFixed(2)} ₽</span>
+            </div>
+
+            <div class="ri-total">
+                <div class="ri">
+                    <span class="ri-l">Себестоимость <span class="risk-badge">+${D.settings.riskPercent}% риск</span></span>
+                    <span class="ri-v">${totalCost.toFixed(2)} ₽</span>
+                </div>
+            </div>
+
+            <div class="ri-sale">
+                <div class="ri">
+                    <span class="ri-l">💵 Цена продажи (×${markupCoeff.toFixed(2)})${markupBreakdownHtml}</span>
+                    <span class="ri-v">${salePrice.toFixed(2)} ₽</span>
+                </div>
+            </div>
+        </div>
+    `;
+    toast('Расчёт выполнен ✓');
+}
+
+function showErr(id,msg){
+    const el=document.getElementById(id);
+    if(el)el.classList.add('err');
+    const d=document.createElement('div');
+    d.className='err-msg';d.textContent=msg;
+    el&&el.parentNode.appendChild(d);
+}
+
+// ========== DB MANAGEMENT ==========
+function toggleDb(){const s=document.getElementById('dbSection');s.style.display=s.style.display==='none'?'block':'none'}
+function switchTab(name,el){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab-ct').forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('tab-'+name).classList.add('active');
+}
+
+// Materials
+function addMaterial(){
+    editType='material';editId=null;
+    document.getElementById('mTitle').textContent='Добавить материал';
+    document.getElementById('mBody').innerHTML=`
+        <div class="fg"><label class="fl">Название</label><input type="text" class="fi" id="eName" placeholder="ABS"></div>
+        <div class="fg"><label class="fl">Цена за кг (руб)</label><input type="number" class="fi" id="ePrice" placeholder="1200" min="0" step="1"></div>
+    `;
+    openModal();
+}
+function editMat(id){
+    const m=D.materials.find(x=>x.id===id);if(!m)return;
+    editType='material';editId=id;
+    document.getElementById('mTitle').textContent='Редактировать материал';
+    document.getElementById('mBody').innerHTML=`
+        <div class="fg"><label class="fl">Название</label><input type="text" class="fi" id="eName" value="${m.name}"></div>
+        <div class="fg"><label class="fl">Цена за кг (руб)</label><input type="number" class="fi" id="ePrice" value="${m.pricePerKg}" min="0" step="1"></div>
+    `;
+    openModal();
+}
+function delMat(id){
+    const m=D.materials.find(x=>x.id===id);if(!m)return;
+    if(confirm(`Удалить материал "${m.name}"?`)){
+        D.materials=D.materials.filter(x=>x.id!==id);
+        saveData();renderMatTbl();renderPrinterSelect();renderColors();
+        toast('Материал удалён');
+    }
+}
+
+// Printers
+function addPrinter(){
+    editType='printer';editId=null;
+    document.getElementById('mTitle').textContent='Добавить принтер';
+    document.getElementById('mBody').innerHTML=printerFormHTML({name:'',printerPrice:'',lifetimeHours:'',power:'',maintenance:''});
+    openModal();
+}
+function editPr(id){
+    const p=D.printers.find(x=>x.id===id);if(!p)return;
+    editType='printer';editId=id;
+    document.getElementById('mTitle').textContent='Редактировать принтер';
+    document.getElementById('mBody').innerHTML=printerFormHTML(p);
+    // Show auto-calculated depreciation
+    const depInfo = document.getElementById('depInfo');
+    if(depInfo){
+        const pp=parseFloat(document.getElementById('ePrice2').value)||0;
+        const lh=parseFloat(document.getElementById('eLifetime').value)||0;
+        depInfo.textContent = lh>0 && pp>0 ? (pp/lh).toFixed(2)+' ₽/ч' : '—';
+    }
+    openModal();
+}
+
+function printerFormHTML(p){
+    return `
+        <div class="fg"><label class="fl">Название</label><input type="text" class="fi" id="eName" value="${p.name||''}" placeholder="Название принтера"></div>
+        <div class="fg">
+            <label class="fl">
+                <span class="fl-row">
+                    Цена принтера (руб)
+                </span>
+            </label>
+            <input type="number" class="fi" id="ePrice2" value="${p.printerPrice||''}" placeholder="30000" min="0" step="100" oninput="updateDepPreview()">
+        </div>
+        <div class="fg">
+            <label class="fl">
+                <span class="fl-row">
+                    Ресурс принтера (часов)
+                    <span class="tip-wrap">
+                        <span class="tip-icon" onclick="toggleTip(event)">?</span>
+                        <span class="tip-popup">
+                            <b>Ресурс принтера</b> — это приблизительное количество часов качественной печати до необходимости серьёзного ремонта или замены основных узлов.<br><br>
+                            Для бюджетных FDM-принтеров при регулярном обслуживании ресурс составляет <b>4 000 – 5 000 часов</b>.<br><br>
+                            Амортизация рассчитывается автоматически:<br>
+                            <span class="tip-formula">амортизация = цена принтера ÷ ресурс</span>
+                        </span>
+                    </span>
+                </span>
+            </label>
+            <input type="number" class="fi" id="eLifetime" value="${p.lifetimeHours||''}" placeholder="5000" min="1" step="100" oninput="updateDepPreview()">
+        </div>
+        <div class="fg">
+            <div class="info-field">
+                <span>Амортизация (авто):</span>
+                <span class="val" id="depInfo">—</span>
+            </div>
+        </div>
+        <div class="fg">
+            <label class="fl">
+                <span class="fl-row">
+                    Мощность (кВт)
+                    <span class="tip-wrap">
+                        <span class="tip-icon" onclick="toggleTip(event)">?</span>
+                        <span class="tip-popup">
+                            <b>Как определить мощность принтера</b><br><br>
+                            Запустите любую печать и засеките расход электроэнергии по счётчику.<br><br>
+                            <b>Пример:</b><br>
+                            • Время печати: 8 часов (480 минут)<br>
+                            • Расход по счётчику: 1,3 кВт·ч (1300 Вт·ч)<br><br>
+                            <span class="tip-formula">1300 Вт·ч ÷ 480 мин × 60 мин ÷ 1000 = 0,1625 кВт</span>
+                        </span>
+                    </span>
+                </span>
+            </label>
+            <input type="number" class="fi" id="ePower" value="${p.power||''}" placeholder="0.152" min="0" step="0.001">
+        </div>
+        <div class="fg"><label class="fl">Обслуживание (руб/ч)</label><input type="number" class="fi" id="eMaint" value="${p.maintenance||''}" placeholder="3.0" min="0" step="0.01"></div>
+    `;
+}
+
+function updateDepPreview(){
+    const pp=parseFloat(document.getElementById('ePrice2')?.value)||0;
+    const lh=parseFloat(document.getElementById('eLifetime')?.value)||0;
+    const el=document.getElementById('depInfo');
+    if(el){
+        el.textContent = (lh>0 && pp>0) ? (pp/lh).toFixed(2)+' ₽/ч' : '—';
+    }
+}
+
+function delPr(id){
+    const p=D.printers.find(x=>x.id===id);if(!p)return;
+    if(confirm(`Удалить принтер "${p.name}"?`)){
+        D.printers=D.printers.filter(x=>x.id!==id);
+        saveData();renderPrTbl();renderPrinterSelect();
+        toast('Принтер удалён');
+    }
+}
+
+// Modal
+function openModal(){document.getElementById('editModal').classList.add('active')}
+function closeModal(){document.getElementById('editModal').classList.remove('active');editType='';editId=null}
+function saveModal(){
+    const name=document.getElementById('eName').value.trim();
+    if(!name){toast('Введите название');return}
+    if(editType==='material'){
+        const price=parseFloat(document.getElementById('ePrice').value);
+        if(isNaN(price)||price<=0){toast('Введите корректную цену');return}
+        if(editId){const m=D.materials.find(x=>x.id===editId);m.name=name;m.pricePerKg=price}
+        else{D.materials.push({id:nMatId++,name,pricePerKg:price})}
+        renderMatTbl();renderColors();
+    }else if(editType==='printer'){
+        const printerPrice=parseFloat(document.getElementById('ePrice2').value);
+        const lifetimeHours=parseFloat(document.getElementById('eLifetime').value);
+        const power=parseFloat(document.getElementById('ePower').value);
+        const maint=parseFloat(document.getElementById('eMaint').value);
+        if(isNaN(printerPrice)||printerPrice<=0){toast('Введите цену принтера');return}
+        if(isNaN(lifetimeHours)||lifetimeHours<=0){toast('Введите ресурс принтера');return}
+        if(isNaN(power)||power<0){toast('Введите мощность');return}
+        if(isNaN(maint)||maint<0){toast('Введите обслуживание');return}
+        if(editId){
+            const p=D.printers.find(x=>x.id===editId);
+            p.name=name;p.printerPrice=printerPrice;p.lifetimeHours=lifetimeHours;p.power=power;p.maintenance=maint;
+        }else{
+            D.printers.push({id:nPrId++,name,printerPrice,lifetimeHours,power,maintenance:maint});
+        }
+        renderPrTbl();renderPrinterSelect();
+    }
+    saveData();closeModal();toast('Сохранено ✓');
+}
+
+function saveSettings(){
+    const e=parseFloat(document.getElementById('elRate').value);
+    const l=parseFloat(document.getElementById('labRate').value);
+    const r=parseFloat(document.getElementById('riskPct').value);
+    if(!isNaN(e)&&e>=0)D.settings.electricityRate=e;
+    if(!isNaN(l)&&l>=0)D.settings.laborRate=l;
+    if(!isNaN(r)&&r>=0)D.settings.riskPercent=r;
+    saveData();
+}
+
+function resetDefaults(){
+    if(confirm('Сбросить все настройки к значениям по умолчанию?')){
+        D=JSON.parse(JSON.stringify(DEFAULTS));
+        nMatId=Math.max(0,...D.materials.map(m=>m.id))+1;
+        nPrId=Math.max(0,...D.printers.map(p=>p.id))+1;
+        saveData();init();toast('Настройки сброшены');
+    }
+}
+
+// Title
+document.getElementById('appTitle').addEventListener('blur',function(){
+    const t=this.textContent.trim();
+    if(t){D.title=t;document.title=t;saveData()}else{this.textContent=D.title}
+});
+document.getElementById('appTitle').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();this.blur()}});
+
+// Toast
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+
+// Keys
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();document.querySelectorAll('.tip-popup.show').forEach(p=>p.classList.remove('show'))}});
+document.getElementById('editModal').addEventListener('click',function(e){if(e.target===this)closeModal()});
+
+// Start
+init();
+</script>
+</body>
+</html>
