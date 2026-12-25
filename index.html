@@ -49,20 +49,18 @@
         .err-msg{color:var(--err);font-size:11px;margin-top:3px}
         .fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
-        /* Tooltip */
+        /* Tooltip icon */
         .tip-wrap{position:relative;display:inline-flex;align-items:center;vertical-align:middle}
         .tip-icon{width:16px;height:16px;border-radius:50%;background:var(--g300);color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-left:4px;transition:background .15s;flex-shrink:0;line-height:1}
-        .tip-icon:hover{background:var(--pri)}
-        .tip-popup{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--g800);color:#fff;padding:12px 14px;border-radius:8px;font-size:12px;line-height:1.6;width:280px;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.25);white-space:normal;font-weight:400;text-align:left}
-        .tip-popup::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--g800)}
-        .tip-popup.show{display:block}
-        .tip-popup b{color:#93c5fd}
-        .tip-popup .tip-formula{background:rgba(255,255,255,.1);padding:6px 8px;border-radius:4px;margin-top:6px;font-family:monospace;font-size:11px;line-height:1.5}
+        .tip-icon:hover,.tip-icon:active{background:var(--pri)}
 
-        @media(max-width:768px){
-            .tip-popup{width:240px;left:auto;right:-10px;transform:none}
-            .tip-popup::after{left:auto;right:14px;transform:none}
-        }
+        /* Fixed tooltip popup (rendered via JS in body) */
+        .tip-popup-fixed{position:fixed;background:var(--g800);color:#fff;padding:14px 16px;border-radius:10px;font-size:12px;line-height:1.7;max-width:320px;min-width:200px;z-index:9999;box-shadow:0 8px 30px rgba(0,0,0,.35);white-space:normal;font-weight:400;text-align:left;pointer-events:auto;animation:tipIn .15s ease}
+        .tip-popup-fixed b{color:#93c5fd}
+        .tip-popup-fixed .tip-formula{background:rgba(255,255,255,.1);padding:6px 8px;border-radius:4px;margin-top:8px;font-family:monospace;font-size:11px;line-height:1.6}
+        .tip-popup-fixed .tip-close{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--g400);font-size:16px;cursor:pointer;padding:2px;line-height:1}
+        .tip-popup-fixed .tip-close:hover{color:#fff}
+        @keyframes tipIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 
         .result-section{padding:16px}
         .ri{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--g100)}
@@ -103,7 +101,7 @@
         .modal-ft{padding:14px 18px;border-top:1px solid var(--g200);display:flex;gap:8px;justify-content:flex-end}
         .close-btn{background:none;border:none;font-size:22px;cursor:pointer;color:var(--g400);padding:2px;line-height:1}
         .close-btn:hover{color:var(--g600)}
-        .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--g800);color:#fff;padding:10px 18px;border-radius:var(--r);font-size:13px;box-shadow:var(--shm);opacity:0;transition:all .3s;z-index:2000;text-align:center;max-width:90vw}
+        .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--g800);color:#fff;padding:10px 18px;border-radius:var(--r);font-size:13px;box-shadow:var(--shm);opacity:0;transition:all .3s;z-index:10000;text-align:center;max-width:90vw}
         .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
         .risk-badge{display:inline-block;background:var(--warn-l);color:#92400e;font-size:10px;font-weight:600;padding:1px 5px;border-radius:3px;margin-left:6px}
         .empty-st{text-align:center;padding:20px;color:var(--g400);font-size:13px}
@@ -120,10 +118,22 @@
         .custom-price-row label{font-size:11px;color:var(--g600);display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
         .custom-price-row input{width:90px;padding:5px 8px;font-size:12px;border:1px solid var(--g300);border-radius:5px}
         .custom-price-row input:disabled{background:var(--g100);color:var(--g400)}
-        .add-color-btn{width:100%;padding:8px;border:2px dashed var(--g300);border-radius:var(--r);background:none;color:var(--g500);font-size:13px;cursor:pointer;transition:all .15s}
-        .add-color-btn:hover{border-color:var(--pri);color:var(--pri)}
-        .del-color-btn{position:absolute;top:4px;right:4px;width:22px;height:22px;border:none;background:var(--err-l);color:var(--err);border-radius:50%;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center}
-        .color-row-wrap{position:relative}
+        .add-btn{width:100%;padding:8px;border:2px dashed var(--g300);border-radius:var(--r);background:none;color:var(--g500);font-size:13px;cursor:pointer;transition:all .15s}
+        .add-btn:hover{border-color:var(--pri);color:var(--pri)}
+        .del-btn{position:absolute;top:4px;right:4px;width:22px;height:22px;border:none;background:var(--err-l);color:var(--err);border-radius:50%;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center}
+        .item-row-wrap{position:relative}
+
+        /* Extra items rows */
+        .extra-row{display:grid;grid-template-columns:1fr 90px 60px 28px;gap:6px;align-items:start;padding:8px;background:var(--g50);border-radius:var(--r);margin-bottom:8px;border:1px solid var(--g200)}
+        .extra-row input{padding:7px 9px;font-size:13px;border:1px solid var(--g300);border-radius:6px;width:100%}
+        .extra-row .extra-name{grid-column:1}
+        .extra-row .extra-price{grid-column:2}
+        .extra-row .extra-qty{grid-column:3;text-align:center}
+        .extra-row .extra-del{grid-column:4;width:28px;height:28px;border:none;background:var(--err-l);color:var(--err);border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;margin-top:2px;flex-shrink:0}
+        .extra-labels{display:grid;grid-template-columns:1fr 90px 60px 28px;gap:6px;margin-bottom:4px}
+        .extra-labels span{font-size:10px;color:var(--g500);text-transform:uppercase;letter-spacing:.3px}
+        .extra-labels span:nth-child(2){text-align:center}
+        .extra-labels span:nth-child(3){text-align:center}
 
         /* Markup section */
         .markup-section{border:1px solid var(--g200);border-radius:var(--r);overflow:hidden;margin-top:4px}
@@ -155,6 +165,9 @@
         .info-field{background:var(--g50);border:1px solid var(--g200);border-radius:var(--r);padding:8px 10px;font-size:13px;color:var(--g600);display:flex;justify-content:space-between;align-items:center}
         .info-field .val{font-weight:600;color:var(--g800)}
 
+        .section-divider{display:flex;align-items:center;gap:8px;margin:16px 0 10px;font-size:12px;font-weight:600;color:var(--g500);text-transform:uppercase;letter-spacing:.4px}
+        .section-divider::after{content:'';flex:1;height:1px;background:var(--g200)}
+
         @media(max-width:768px){
             .container{padding:10px}
             .main-grid,.db-grid{grid-template-columns:1fr}
@@ -166,6 +179,9 @@
             .color-num{width:24px;height:24px;font-size:11px}
             .markup-item{padding:8px 10px}
             .markup-slider-wrap{padding-left:24px}
+            .extra-row{grid-template-columns:1fr 80px 50px 24px;gap:4px}
+            .extra-labels{grid-template-columns:1fr 80px 50px 24px}
+            .tip-popup-fixed{max-width:calc(100vw - 32px);min-width:180px}
         }
         ::-webkit-scrollbar{width:5px}
         ::-webkit-scrollbar-track{background:var(--g100)}
@@ -193,7 +209,14 @@
                     <div class="fg">
                         <label class="fl">Цвета и материалы</label>
                         <div id="colorsContainer"></div>
-                        <button class="add-color-btn" onclick="addColor()">+ Добавить цвет</button>
+                        <button class="add-btn" onclick="addColor()">+ Добавить цвет</button>
+                    </div>
+
+                    <!-- Extra items -->
+                    <div class="fg">
+                        <label class="fl">Посторонние предметы</label>
+                        <div id="extraContainer"></div>
+                        <button class="add-btn" onclick="addExtra()">+ Добавить предмет</button>
                     </div>
 
                     <div class="fg">
@@ -326,13 +349,13 @@ let nMatId=Math.max(0,...D.materials.map(m=>m.id))+1;
 let nPrId=Math.max(0,...D.printers.map(p=>p.id))+1;
 let editType='',editId=null;
 let colors=[{materialId:D.materials[0]?.id||1,weight:0,customPriceEnabled:false,customPrice:0}];
+let extras=[];
 
 function loadData(){
     let d;
-    try{const s=localStorage.getItem('3dCalcV3');if(s)d=JSON.parse(s)}catch(e){}
+    try{const s=localStorage.getItem('3dCalcV4');if(s)d=JSON.parse(s)}catch(e){}
     if(!d) return JSON.parse(JSON.stringify(DEFAULTS));
-
-    // Migration: old depreciation → printerPrice + lifetimeHours
+    // Migration
     if(d.printers){
         d.printers.forEach(p=>{
             if(p.depreciation!==undefined && !p.printerPrice){
@@ -347,7 +370,7 @@ function loadData(){
     }
     return d;
 }
-function saveData(){try{localStorage.setItem('3dCalcV3',JSON.stringify(D))}catch(e){console.warn('localStorage unavailable',e)}}
+function saveData(){try{localStorage.setItem('3dCalcV4',JSON.stringify(D))}catch(e){console.warn('localStorage unavailable',e)}}
 
 function getDepreciation(p){
     if(p.lifetimeHours && p.lifetimeHours > 0 && p.printerPrice) return p.printerPrice / p.lifetimeHours;
@@ -362,6 +385,7 @@ function init(){
     loadSettings();
     loadTitle();
     renderColors();
+    renderExtras();
     renderMarkupPresets();
     updateMarkupTotal();
 }
@@ -373,17 +397,64 @@ function loadSettings(){
     document.getElementById('riskPct').value=D.settings.riskPercent;
 }
 
-// ========== TOOLTIPS ==========
+// ========== TOOLTIPS (fixed position via JS) ==========
+let activeTip = null;
+
+function showTip(el, html){
+    closeTip();
+    const rect = el.getBoundingClientRect();
+    const popup = document.createElement('div');
+    popup.className = 'tip-popup-fixed';
+    popup.innerHTML = `<button class="tip-close" onclick="closeTip()">&times;</button>${html}`;
+    document.body.appendChild(popup);
+    activeTip = popup;
+
+    // Position: above the element, centered
+    requestAnimationFrame(()=>{
+        const pw = popup.offsetWidth;
+        const ph = popup.offsetHeight;
+        let top = rect.top - ph - 10;
+        let left = rect.left + rect.width/2 - pw/2;
+
+        // If not enough space above, show below
+        if(top < 8){
+            top = rect.bottom + 10;
+        }
+        // Clamp horizontally
+        if(left < 8) left = 8;
+        if(left + pw > window.innerWidth - 8) left = window.innerWidth - pw - 8;
+        // Clamp vertically
+        if(top + ph > window.innerHeight - 8) top = window.innerHeight - ph - 8;
+
+        popup.style.top = top + 'px';
+        popup.style.left = left + 'px';
+    });
+}
+
+function closeTip(){
+    if(activeTip){
+        activeTip.remove();
+        activeTip = null;
+    }
+}
+
+// Close tip on outside click
 document.addEventListener('click',function(e){
-    if(!e.target.closest('.tip-wrap')){
-        document.querySelectorAll('.tip-popup.show').forEach(p=>p.classList.remove('show'));
+    if(activeTip && !e.target.closest('.tip-popup-fixed') && !e.target.closest('.tip-icon')){
+        closeTip();
     }
 });
-function toggleTip(e){
-    e.stopPropagation();
-    const popup = e.target.closest('.tip-wrap').querySelector('.tip-popup');
-    document.querySelectorAll('.tip-popup.show').forEach(p=>{if(p!==popup)p.classList.remove('show')});
-    popup.classList.toggle('show');
+
+function tipHTML(id){
+    const tips = {
+        resource: `<b>Ресурс принтера</b> — это приблизительное количество часов качественной печати до необходимости серьёзного ремонта или замены основных узлов.<br><br>Для бюджетных FDM-принтеров при регулярном обслуживании ресурс составляет <b>4 000 – 5 000 часов</b>.<br><br>Амортизация рассчитывается автоматически:<div class="tip-formula">амортизация = цена принтера ÷ ресурс</div>`,
+        power: `<b>Как определить мощность принтера</b><br><br>Запустите любую печать и засеките расход электроэнергии по счётчику.<br><br><b>Пример:</b><br>• Время печати: 8 часов (480 минут)<br>• Расход по счётчику: 1,3 кВт·ч (1300 Вт·ч)<br><br><div class="tip-formula">1300 Вт·ч ÷ 480 мин × 60 мин ÷ 1000 = 0,1625 кВт</div>`
+    };
+    return tips[id] || '';
+}
+
+function makeTipIcon(id){
+    return `<span class="tip-wrap"><span class="tip-icon" onclick="event.stopPropagation();showTip(this,tipHTML('${id}'))">?</span></span>`;
 }
 
 // ========== COLORS ==========
@@ -392,9 +463,8 @@ function renderColors(){
     c.innerHTML='';
     colors.forEach((col,i)=>{
         const matOpts=D.materials.map(m=>`<option value="${m.id}"${m.id===col.materialId?' selected':''}>${m.name}</option>`).join('');
-        const mat=D.materials.find(m=>m.id===col.materialId);
         const wrap=document.createElement('div');
-        wrap.className='color-row-wrap';
+        wrap.className='item-row-wrap';
         wrap.innerHTML=`
             <div class="color-row">
                 <div class="color-num">${i+1}</div>
@@ -410,7 +480,7 @@ function renderColors(){
                     <input type="number" class="fi" value="${col.weight||''}" placeholder="0" min="0" step="0.1" onchange="onColorWeight(${i},this.value)">
                 </div>
             </div>
-            ${colors.length>1?`<button class="del-color-btn" onclick="removeColor(${i})" title="Удалить цвет">×</button>`:''}
+            ${colors.length>1?`<button class="del-btn" onclick="removeColor(${i})" title="Удалить">×</button>`:''}
         `;
         c.appendChild(wrap);
     });
@@ -429,6 +499,43 @@ function onColorMatChange(i,val){colors[i].materialId=parseInt(val);renderColors
 function onColorWeight(i,val){colors[i].weight=parseFloat(val)||0}
 function onCustomPriceToggle(i,checked){colors[i].customPriceEnabled=checked;renderColors()}
 function onCustomPriceVal(i,val){colors[i].customPrice=parseFloat(val)||0}
+
+// ========== EXTRA ITEMS ==========
+function renderExtras(){
+    const c=document.getElementById('extraContainer');
+    if(extras.length===0){c.innerHTML='';return}
+    c.innerHTML=`
+        <div class="extra-labels">
+            <span>Название</span>
+            <span style="text-align:center">Цена/шт</span>
+            <span style="text-align:center">Кол-во</span>
+            <span></span>
+        </div>
+    `;
+    extras.forEach((ex,i)=>{
+        const row=document.createElement('div');
+        row.className='extra-row';
+        row.innerHTML=`
+            <input type="text" class="extra-name" value="${ex.name||''}" placeholder="Например: Подшипник" onchange="onExtraName(${i},this.value)">
+            <input type="number" class="extra-price" value="${ex.price||''}" placeholder="0" min="0" step="0.01" onchange="onExtraPrice(${i},this.value)">
+            <input type="number" class="extra-qty" value="${ex.qty||''}" placeholder="0" min="0" step="1" onchange="onExtraQty(${i},this.value)">
+            <button class="extra-del" onclick="removeExtra(${i})" title="Удалить">×</button>
+        `;
+        c.appendChild(row);
+    });
+}
+
+function addExtra(){
+    extras.push({name:'',price:0,qty:1});
+    renderExtras();
+}
+function removeExtra(i){
+    extras.splice(i,1);
+    renderExtras();
+}
+function onExtraName(i,val){extras[i].name=val}
+function onExtraPrice(i,val){extras[i].price=parseFloat(val)||0}
+function onExtraQty(i,val){extras[i].qty=parseInt(val)||0}
 
 // ========== MARKUP PRESETS ==========
 function renderMarkupPresets(){
@@ -573,15 +680,26 @@ function calculate(){
     const printer=D.printers.find(p=>p.id===prId);
     if(!printer){toast('Выберите принтер');return}
 
+    // Material costs
     let materialCost=0;
     let colorDetails=[];
     colors.forEach((c,i)=>{
         const mat=D.materials.find(m=>m.id===c.materialId);
         const pricePerKg=c.customPriceEnabled?c.customPrice:(mat?mat.pricePerKg:0);
-        const pricePerGram=pricePerKg/1000;
-        const cost=c.weight*pricePerGram;
+        const cost=c.weight*(pricePerKg/1000);
         materialCost+=cost;
         colorDetails.push({num:i+1,matName:mat?mat.name:'?',weight:c.weight,pricePerKg:pricePerKg,cost:cost});
+    });
+
+    // Extra items costs
+    let extraCost=0;
+    let extraDetails=[];
+    extras.forEach(ex=>{
+        if(ex.name && ex.price>0 && ex.qty>0){
+            const cost=ex.price*ex.qty;
+            extraCost+=cost;
+            extraDetails.push({name:ex.name,price:ex.price,qty:ex.qty,cost:cost});
+        }
     });
 
     const depreciation = getDepreciation(printer);
@@ -590,15 +708,16 @@ function calculate(){
     const maintCost=printTime*printer.maintenance;
     const laborCost=(laborMin/60)*D.settings.laborRate;
 
-    const subtotal=materialCost+elCost+depCost+maintCost+laborCost;
+    const subtotal=materialCost+extraCost+elCost+depCost+maintCost+laborCost;
     const riskMul=1+(D.settings.riskPercent/100);
     const totalCost=subtotal*riskMul;
 
-    const {totalCoeff:markupCoeff, parts:markupParts, capped, sumAddons} = getMarkupData();
+    const {totalCoeff:markupCoeff, parts:markupParts, capped} = getMarkupData();
     const salePrice=totalCost*markupCoeff;
 
     // Render results
     const ra=document.getElementById('resultArea');
+
     let colorHtml=colorDetails.map(c=>`
         <div class="ri">
             <span class="ri-l">&nbsp;&nbsp;🎨 Цвет ${c.num}: ${c.matName} — ${c.weight}г × ${c.pricePerKg}₽/кг</span>
@@ -606,7 +725,25 @@ function calculate(){
         </div>
     `).join('');
 
-    // Markup breakdown for result
+    let extraHtml='';
+    if(extraDetails.length){
+        extraHtml=`
+            <div style="font-size:12px;font-weight:600;color:var(--g500);text-transform:uppercase;letter-spacing:.4px;margin:12px 0 6px">Посторонние предметы</div>
+            <div class="ri-sub">
+                ${extraDetails.map(e=>`
+                    <div class="ri">
+                        <span class="ri-l">&nbsp;&nbsp;🔩 ${e.name} — ${e.qty} шт × ${e.price} ₽</span>
+                        <span class="ri-v">${e.cost.toFixed(2)} ₽</span>
+                    </div>
+                `).join('')}
+                <div class="ri" style="font-weight:600;border-top:1px solid var(--g300);padding-top:6px;margin-top:4px">
+                    <span class="ri-l">Итого предметы</span>
+                    <span class="ri-v">${extraCost.toFixed(2)} ₽</span>
+                </div>
+            </div>
+        `;
+    }
+
     let markupBreakdownHtml = '';
     if(markupParts.length){
         const items = markupParts.map(p=>`${p.name} (${p.sign}${p.pct}%)`).join(' + ');
@@ -624,10 +761,12 @@ function calculate(){
             <div class="ri-sub">
                 ${colorHtml}
                 <div class="ri" style="font-weight:600;border-top:1px solid var(--g300);padding-top:6px;margin-top:4px">
-                    <span class="ri-l">Итого материал (${totalWeight.toFixed(1)}г)</span>
+                    <span class="ri-l">Итого пластик (${totalWeight.toFixed(1)}г)</span>
                     <span class="ri-v">${materialCost.toFixed(2)} ₽</span>
                 </div>
             </div>
+
+            ${extraHtml}
 
             <div style="font-size:12px;font-weight:600;color:var(--g500);text-transform:uppercase;letter-spacing:.4px;margin:12px 0 6px">Расходы на печать</div>
             <div class="ri"><span class="ri-l">⚡ Электроэнергия (${printTime.toFixed(2)}ч × ${printer.power}кВт × ${D.settings.electricityRate}₽)</span><span class="ri-v">${elCost.toFixed(2)} ₽</span></div>
@@ -716,13 +855,7 @@ function editPr(id){
     editType='printer';editId=id;
     document.getElementById('mTitle').textContent='Редактировать принтер';
     document.getElementById('mBody').innerHTML=printerFormHTML(p);
-    // Show auto-calculated depreciation
-    const depInfo = document.getElementById('depInfo');
-    if(depInfo){
-        const pp=parseFloat(document.getElementById('ePrice2').value)||0;
-        const lh=parseFloat(document.getElementById('eLifetime').value)||0;
-        depInfo.textContent = lh>0 && pp>0 ? (pp/lh).toFixed(2)+' ₽/ч' : '—';
-    }
+    updateDepPreview();
     openModal();
 }
 
@@ -730,26 +863,14 @@ function printerFormHTML(p){
     return `
         <div class="fg"><label class="fl">Название</label><input type="text" class="fi" id="eName" value="${p.name||''}" placeholder="Название принтера"></div>
         <div class="fg">
-            <label class="fl">
-                <span class="fl-row">
-                    Цена принтера (руб)
-                </span>
-            </label>
+            <label class="fl">Цена принтера (руб)</label>
             <input type="number" class="fi" id="ePrice2" value="${p.printerPrice||''}" placeholder="30000" min="0" step="100" oninput="updateDepPreview()">
         </div>
         <div class="fg">
             <label class="fl">
                 <span class="fl-row">
                     Ресурс принтера (часов)
-                    <span class="tip-wrap">
-                        <span class="tip-icon" onclick="toggleTip(event)">?</span>
-                        <span class="tip-popup">
-                            <b>Ресурс принтера</b> — это приблизительное количество часов качественной печати до необходимости серьёзного ремонта или замены основных узлов.<br><br>
-                            Для бюджетных FDM-принтеров при регулярном обслуживании ресурс составляет <b>4 000 – 5 000 часов</b>.<br><br>
-                            Амортизация рассчитывается автоматически:<br>
-                            <span class="tip-formula">амортизация = цена принтера ÷ ресурс</span>
-                        </span>
-                    </span>
+                    ${makeTipIcon('resource')}
                 </span>
             </label>
             <input type="number" class="fi" id="eLifetime" value="${p.lifetimeHours||''}" placeholder="5000" min="1" step="100" oninput="updateDepPreview()">
@@ -764,17 +885,7 @@ function printerFormHTML(p){
             <label class="fl">
                 <span class="fl-row">
                     Мощность (кВт)
-                    <span class="tip-wrap">
-                        <span class="tip-icon" onclick="toggleTip(event)">?</span>
-                        <span class="tip-popup">
-                            <b>Как определить мощность принтера</b><br><br>
-                            Запустите любую печать и засеките расход электроэнергии по счётчику.<br><br>
-                            <b>Пример:</b><br>
-                            • Время печати: 8 часов (480 минут)<br>
-                            • Расход по счётчику: 1,3 кВт·ч (1300 Вт·ч)<br><br>
-                            <span class="tip-formula">1300 Вт·ч ÷ 480 мин × 60 мин ÷ 1000 = 0,1625 кВт</span>
-                        </span>
-                    </span>
+                    ${makeTipIcon('power')}
                 </span>
             </label>
             <input type="number" class="fi" id="ePower" value="${p.power||''}" placeholder="0.152" min="0" step="0.001">
@@ -863,7 +974,7 @@ document.getElementById('appTitle').addEventListener('keydown',function(e){if(e.
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
 
 // Keys
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();document.querySelectorAll('.tip-popup.show').forEach(p=>p.classList.remove('show'))}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeTip()}});
 document.getElementById('editModal').addEventListener('click',function(e){if(e.target===this)closeModal()});
 
 // Start
