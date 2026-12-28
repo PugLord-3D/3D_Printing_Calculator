@@ -592,9 +592,8 @@ function getMarkupData(){
         }
     });
     let totalCoeff = 1 + sumAddons;
-    const capped = totalCoeff > MAX_MARKUP_COEFF;
-    if(capped) totalCoeff = MAX_MARKUP_COEFF;
-    return {sumAddons, parts, totalCoeff, capped};
+    const highMarkup = sumAddons > 2.0;
+    return {sumAddons, parts, totalCoeff, highMarkup};
 }
 
 function updateMarkupTotal(){
