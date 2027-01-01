@@ -509,29 +509,43 @@ function onCustomPriceVal(i,val){colors[i].customPrice=parseFloat(val)||0}
 function renderExtras(){
     const c=document.getElementById('extraContainer');
     if(extras.length===0){c.innerHTML='';return}
-    c.innerHTML=`
-        <div class="extra-labels">
-            <span>Название</span>
-            <span style="text-align:center">Цена/шт</span>
-            <span style="text-align:center">Кол-во</span>
-            <span></span>
-        </div>
-    `;
+    c.innerHTML='';
     extras.forEach((ex,i)=>{
         const row=document.createElement('div');
-        row.className='extra-row';
-        row.innerHTML=`
-            <input type="text" class="extra-name" value="${ex.name||''}" placeholder="Например: Подшипник" onchange="onExtraName(${i},this.value)">
-            <input type="number" class="extra-price" value="${ex.price||''}" placeholder="0" min="0" step="0.01" onchange="onExtraPrice(${i},this.value)">
-            <input type="number" class="extra-qty" value="${ex.qty||''}" placeholder="0" min="0" step="1" onchange="onExtraQty(${i},this.value)">
-            <button class="extra-del" onclick="removeExtra(${i})" title="Удалить">×</button>
-        `;
+        const type=ex.type||'piece';
+        row.className='extra-row '+type;
+        
+        if(type==='piece'){
+            row.innerHTML=`
+                <select class="extra-type-select" onchange="onExtraType(${i},this.value)">
+                    <option value="piece" selected>Штучное</option>
+                    <option value="cut">Отрезное</option>
+                </select>
+                <input type="text" class="extra-name" value="${ex.name||''}" placeholder="Название (напр: Подшипник)" onchange="onExtraName(${i},this.value)">
+                <input type="number" class="extra-price" value="${ex.price||''}" placeholder="Цена/шт" min="0" step="0.01" onchange="onExtraPrice(${i},this.value)">
+                <input type="number" class="extra-qty" value="${ex.qty||''}" placeholder="Кол-во" min="0" step="1" onchange="onExtraQty(${i},this.value)">
+                <button class="extra-del" onclick="removeExtra(${i})" title="Удалить">×</button>
+            `;
+        }else{
+            row.innerHTML=`
+                <select class="extra-type-select" onchange="onExtraType(${i},this.value)">
+                    <option value="piece">Штучное</option>
+                    <option value="cut" selected>Отрезное</option>
+                </select>
+                <input type="text" class="extra-name" value="${ex.name||''}" placeholder="Название (напр: Ткань)" onchange="onExtraName(${i},this.value)">
+                <input type="number" class="extra-total-size" value="${ex.totalSize||''}" placeholder="Весь размер" min="0" step="0.1" onchange="onExtraTotalSize(${i},this.value)">
+                <input type="number" class="extra-cut-size" value="${ex.cutSize||''}" placeholder="Отрез" min="0" step="0.1" onchange="onExtraCutSize(${i},this.value)">
+                <input type="number" class="extra-cut-price" value="${ex.totalPrice||''}" placeholder="Цена всего" min="0" step="0.01" onchange="onExtraTotalPrice(${i},this.value)">
+                <button class="extra-del" onclick="removeExtra(${i})" title="Удалить">×</button>
+                ${ex.totalSize>0&&ex.cutSize>0&&ex.totalPrice>0?`<div class="extra-cut-info">Отрез ${(ex.cutSize/ex.totalSize*100).toFixed(1)}% = ${(ex.totalPrice*ex.cutSize/ex.totalSize).toFixed(2)} ₽</div>`:''}
+            `;
+        }
         c.appendChild(row);
     });
 }
 
 function addExtra(){
-    extras.push({name:'',price:0,qty:1});
+    extras.push({type:'piece',name:'',price:0,qty:1});
     renderExtras();
 }
 function removeExtra(i){
@@ -541,6 +555,18 @@ function removeExtra(i){
 function onExtraName(i,val){extras[i].name=val}
 function onExtraPrice(i,val){extras[i].price=parseFloat(val)||0}
 function onExtraQty(i,val){extras[i].qty=parseInt(val)||0}
+function onExtraType(i,val){
+    extras[i].type=val;
+    if(val==='cut'){
+        extras[i].totalSize=0;
+        extras[i].cutSize=0;
+        extras[i].totalPrice=0;
+    }
+    renderExtras();
+}
+function onExtraTotalSize(i,val){extras[i].totalSize=parseFloat(val)||0;renderExtras()}
+function onExtraCutSize(i,val){extras[i].cutSize=parseFloat(val)||0;renderExtras()}
+function onExtraTotalPrice(i,val){extras[i].totalPrice=parseFloat(val)||0;renderExtras()}
 
 // ========== MARKUP PRESETS ==========
 function renderMarkupPresets(){
@@ -697,10 +723,20 @@ function calculate(){
     let extraCost=0;
     let extraDetails=[];
     extras.forEach(ex=>{
-        if(ex.name && ex.price>0 && ex.qty>0){
-            const cost=ex.price*ex.qty;
-            extraCost+=cost;
-            extraDetails.push({name:ex.name,price:ex.price,qty:ex.qty,cost:cost});
+        const type=ex.type||'piece';
+        if(type==='piece'){
+            if(ex.name && ex.price>0 && ex.qty>0){
+                const cost=ex.price*ex.qty;
+                extraCost+=cost;
+                extraDetails.push({type:'piece',name:ex.name,price:ex.price,qty:ex.qty,cost:cost});
+            }
+        }else if(type==='cut'){
+            if(ex.name && ex.totalSize>0 && ex.cutSize>0 && ex.totalPrice>0){
+                const ratio=ex.cutSize/ex.totalSize;
+                const cost=ex.totalPrice*ratio;
+                extraCost+=cost;
+                extraDetails.push({type:'cut',name:ex.name,totalSize:ex.totalSize,cutSize:ex.cutSize,totalPrice:ex.totalPrice,ratio:ratio,cost:cost});
+            }
         }
     });
 
