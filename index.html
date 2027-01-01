@@ -124,16 +124,21 @@
         .item-row-wrap{position:relative}
 
         /* Extra items rows */
-        .extra-row{display:grid;grid-template-columns:1fr 90px 60px 28px;gap:6px;align-items:start;padding:8px;background:var(--g50);border-radius:var(--r);margin-bottom:8px;border:1px solid var(--g200)}
-        .extra-row input{padding:7px 9px;font-size:13px;border:1px solid var(--g300);border-radius:6px;width:100%}
+        .extra-row{display:grid;gap:6px;padding:8px;background:var(--g50);border-radius:var(--r);margin-bottom:8px;border:1px solid var(--g200)}
+        .extra-row input,.extra-row select{padding:7px 9px;font-size:13px;border:1px solid var(--g300);border-radius:6px;width:100%}
+        .extra-row.piece{grid-template-columns:1fr 90px 60px 28px}
+        .extra-row.cut{grid-template-columns:1fr 80px 60px 60px 28px}
         .extra-row .extra-name{grid-column:1}
         .extra-row .extra-price{grid-column:2}
         .extra-row .extra-qty{grid-column:3;text-align:center}
-        .extra-row .extra-del{grid-column:4;width:28px;height:28px;border:none;background:var(--err-l);color:var(--err);border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;margin-top:2px;flex-shrink:0}
-        .extra-labels{display:grid;grid-template-columns:1fr 90px 60px 28px;gap:6px;margin-bottom:4px}
-        .extra-labels span{font-size:10px;color:var(--g500);text-transform:uppercase;letter-spacing:.3px}
-        .extra-labels span:nth-child(2){text-align:center}
-        .extra-labels span:nth-child(3){text-align:center}
+        .extra-row .extra-total-size{grid-column:2}
+        .extra-row .extra-cut-size{grid-column:3}
+        .extra-row .extra-cut-price{grid-column:4}
+        .extra-row .extra-del{width:28px;height:28px;border:none;background:var(--err-l);color:var(--err);border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;margin-top:2px;flex-shrink:0}
+        .extra-row.piece .extra-del{grid-column:4}
+        .extra-row.cut .extra-del{grid-column:5}
+        .extra-type-select{grid-column:1/-1;margin-bottom:4px}
+        .extra-cut-info{grid-column:1/-1;font-size:11px;color:var(--g600);background:var(--pri-l);padding:6px 8px;border-radius:4px;margin-top:4px}
 
         /* Markup section */
         .markup-section{border:1px solid var(--g200);border-radius:var(--r);overflow:hidden;margin-top:4px}
@@ -341,7 +346,7 @@ const DEFAULTS={
     ]
 };
 
-const MAX_MARKUP_COEFF = 3.0;
+
 
 // ========== STATE ==========
 let D=loadData();
@@ -597,7 +602,7 @@ function getMarkupData(){
 }
 
 function updateMarkupTotal(){
-    const {parts, totalCoeff, capped, sumAddons} = getMarkupData();
+    const {parts, totalCoeff, highMarkup, sumAddons} = getMarkupData();
     const totalPct = Math.round((totalCoeff - 1) * 100);
     const display = document.getElementById('markupTotalDisplay');
 
@@ -609,10 +614,8 @@ function updateMarkupTotal(){
         html += `<div class="markup-breakdown">Надбавки: ${breakdown}. Итого: ${totalSign}${totalPct}% к цене.</div>`;
     }
 
-    if(capped){
-        html += `<div class="markup-warning">⚠️ Превышен максимальный коэффициент (×${MAX_MARKUP_COEFF.toFixed(1)}). Рекомендуется снизить количество факторов или предложить скидку постоянному клиенту.</div>`;
-    } else if(sumAddons > 1.5){
-        html += `<div class="markup-breakdown" style="color:var(--warn)">💡 Высокая итоговая надбавка. Убедитесь, что цена остаётся конкурентной.</div>`;
+    if(highMarkup){
+        html += `<div class="markup-warning">⚠️ Внимание: выбрано слишком много факторов наценки. Рекомендуется снизить количество или использовать скидку для постоянного клиента.</div>`;
     }
 
     display.innerHTML = html;
@@ -711,7 +714,7 @@ function calculate(){
     const riskMul=1+(D.settings.riskPercent/100);
     const totalCost=subtotal*riskMul;
 
-    const {totalCoeff:markupCoeff, parts:markupParts, capped} = getMarkupData();
+    const {totalCoeff:markupCoeff, parts:markupParts, highMarkup} = getMarkupData();
     const salePrice=totalCost*markupCoeff;
 
     // Render results
@@ -750,8 +753,8 @@ function calculate(){
         const totalSign = totalPct>=0?'+':'';
         markupBreakdownHtml = `<div style="font-size:11px;color:var(--g500);margin-top:2px;line-height:1.4">Надбавки: ${items} = итого ${totalSign}${totalPct}%</div>`;
     }
-    if(capped){
-        markupBreakdownHtml += `<div style="font-size:11px;color:var(--err);margin-top:2px">⚠️ Ограничено максимумом ×${MAX_MARKUP_COEFF.toFixed(1)}</div>`;
+    if(highMarkup){
+        markupBreakdownHtml += `<div style="font-size:11px;color:var(--warn);margin-top:2px">💡 Высокая итоговая надбавка</div>`;
     }
 
     ra.innerHTML=`
