@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172b29">
-<title>Калькулятор 3D печати PugLord'a</title>
+<title>PrintCost Studio</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light;--bg:#f3f4ef;--paper:#fff;--ink:#172b29;--muted:#52645f;--line:#d7dfd8;--accent:#126451;--soft:#e1f1e8;--danger:#a42d28;--radius:18px}
@@ -64,6 +64,12 @@ input[type=checkbox]{width:19px;height:19px;flex-shrink:0}
 .metric span:first-child{color:var(--muted)}
 .metric b{text-align:right;white-space:nowrap}
 .metric.total{font-size:16px;border:0}
+.profit-block{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.profit-row{background:var(--soft);border-radius:12px;padding:12px;margin-top:10px}
+.profit-row h3{color:var(--accent)}
+.profit-row .metric:last-child{border:0;padding-bottom:0}
+.profit-row .net{font-weight:750;color:var(--accent)}
+.profit-row .net span:first-child{color:var(--accent)}
 .details{margin:14px 0}
 summary{cursor:pointer;font-weight:650}
 .note{font-size:13px;color:var(--muted);margin-top:8px}
@@ -101,6 +107,12 @@ footer{margin-top:20px;font-size:12px;color:var(--muted)}
 <h2>Итог заказа</h2>
 <div class="hero-price"><small>Цена продажи</small><div class="price" id="sale">—</div><small id="saleCoeff"></small></div>
 <div id="breakdown"></div><div id="calcError" class="error" hidden></div>
+<section class="profit-block" id="profitBlock" hidden>
+<h2>Чистая прибыль</h2>
+<div class="profit-row"><h3>Физлицо · 4%</h3><div id="profit4"></div></div>
+<div class="profit-row"><h3>Юрлицо / ИП · 6%</h3><div id="profit6"></div></div>
+<p class="note">Прибыль = цена продажи − налог − себестоимость. Налог считается от всей цены продажи. Налоговый вычет НПД не учтён.</p>
+</section>
 </aside>
 </div>
 <footer>Автономный калькулятор · данные хранятся в этом браузере, если локальное хранилище доступно. <span id="storageStatus"></span></footer>
@@ -219,6 +231,13 @@ function calculateCost({colors,extras,printer,settings,time,labor,factors}){
  const coeff=coefficient(factors);
  return {material,extra,electricity,depreciation,maintenance,work,subtotal,risk,cost,coeff,sale:cost*coeff};
 }
+function roundMoney(n){return Math.round((n+Number.EPSILON)*100)/100}
+function profitAfterTax(sale,cost,rate){
+ const revenue=roundMoney(sale);
+ const tax=roundMoney(revenue*rate);
+ const afterTax=roundMoney(revenue-tax);
+ return {tax,afterTax,net:roundMoney(afterTax-roundMoney(cost))};
+}
 function readNumber(id){const el=$(id);return el.value.trim()===''?0:Number(el.value)}
 function metric(label,value,cls=''){return '<div class="metric '+cls+'"><span>'+esc(label)+'</span><b>'+money(value)+'</b></div>'}
 function update(){
@@ -242,8 +261,13 @@ function update(){
   if(Object.values(r).some(v=>!Number.isFinite(v)))error='Значения слишком велики для расчёта.';
  }
  $('calcError').hidden=!error;$('calcError').textContent=error;
+ $('profitBlock').hidden=!!error;
  if(error){$('sale').textContent='—';$('saleCoeff').textContent='';$('breakdown').innerHTML='';return}
  $('sale').textContent=money(r.sale);$('saleCoeff').textContent='Коэффициент ×'+num(r.coeff);
+ [4,6].forEach(percent=>{
+  const p=profitAfterTax(r.sale,r.cost,percent/100);
+  $('profit'+percent).innerHTML=metric('Налог '+percent+'%',p.tax)+metric('Останется после налога',p.afterTax)+'<div class="metric net"><span>Чистая прибыль</span><b>'+money(p.net)+'</b></div>';
+ });
  $('breakdown').innerHTML=metric('Материалы',r.material)+metric('Комплектующие',r.extra)+metric('Электроэнергия',r.electricity)+metric('Амортизация',r.depreciation)+metric('Обслуживание',r.maintenance)+metric('Труд',r.work)+metric('Сумма расходов',r.subtotal)+metric('Резерв '+num(data.settings.risk)+'%',r.risk)+metric('Себестоимость',r.cost,'total')+
  '<details class="details"><summary>Подробности</summary>'+colors.map((c,i)=>{const mat=data.materials.find(x=>x.id===c.material);return '<p class="note">Цвет '+(i+1)+' · '+esc(mat.name)+' · '+num(c.weight)+' г · '+num(c.custom?c.price:mat.price)+' ₽/кг</p>'}).join('')+
  extras.map(e=>'<p class="note">'+esc(e.name)+' · '+(e.type==='piece'?num(e.qty)+' шт. × '+money(e.price):num(e.usedWidth)+' × '+num(e.usedLength)+' см / '+num(e.totalWidth)+' × '+num(e.totalLength)+' см × '+money(e.price))+' = '+money(e.type==='piece'?e.price*e.qty:e.price*cutRatio(e))+'</p>').join('')+
